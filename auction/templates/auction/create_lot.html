@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Додати лот — BidZone</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<header class="navbar">
+    <div class="container nav-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+    </div>
+</header>
+
+<main class="form-container" style="max-width: 600px; margin: 3rem auto;">
+    <h2>Додати новий лот</h2>
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Створити лот</button>
+    </form>
+</main>
+
+<script>
+    const lotId = "{{ lot.id }}";
+    const username = "{{ request.user.username|default:'Анонім' }}";
+    
+    const socket = new WebSocket(`ws://${window.location.host}/ws/lot/${lotId}/`);
+    
+    socket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        document.getElementById('current-bid').textContent = data.bid + ' грн';
+        const log = document.getElementById('bids-log');
+        log.innerHTML = `<div><b>${data.username}</b>: ${data.bid} грн</div>` + log.innerHTML;
+    };
+    
+    function placeBid() {
+        const bidInput = document.getElementById('bid-amount');
+        socket.send(JSON.stringify({
+            'bid': bidInput.value,
+            'username': username
+        }));
+        bidInput.value = '';
+    }
+    </script>
+    
+
+</body>
+</html>

@@ -1,0 +1,77 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>BidZone — Онлайн Аукціон</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script defer src="{% static 'js/animations.js' %}"></script>
+</head>
+<body>
+<header class="navbar">
+    <div class="container nav-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <nav class="nav-links">
+            <a href="/">Головна</a>
+            <a href="{% url 'lots' %}">Лоти</a>
+            <a href="#">Про нас</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}">Профіль</a>
+            {% else %}
+                <a href="{% url 'login' %}">Увійти</a>
+                <a href="{% url 'register' %}" class="btn-nav">Реєстрація</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="container hero-inner">
+        <div class="hero-text">
+            <h1>Аукціон, де виграють найшвидші</h1>
+            <p>Роби ставки, вигравай ексклюзивні товари та відчуй азарт справжньої гри!</p>
+            <div class="hero-buttons">
+                <a href="{% url 'lots' %}" class="btn-primary">Переглянути лоти</a>
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'register' %}" class="btn-outline">Створити акаунт</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="features">
+    <div class="container">
+        <h2 class="section-title">Чому обирають BidZone?</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <img src="{% static 'img/fast.svg' %}" alt="">
+                <h3>Швидкі торги</h3>
+                <p>Миттєве оновлення ставок у реальному часі без затримок.</p>
+            </div>
+            <div class="feature-card">
+                <img src="{% static 'img/secure.svg' %}" alt="">
+                <h3>Безпечні угоди</h3>
+                <p>Перевірені продавці та захищені платежі для вашого спокою.</p>
+            </div>
+            <div class="feature-card">
+                <img src="{% static 'img/exclusive.svg' %}" alt="">
+                <h3>Ексклюзивні лоти</h3>
+                <p>Отримай доступ до унікальних товарів, яких більше ніде немає.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="container footer-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <div class="footer-links">
+            <a href="#">Політика конфіденційності</a>
+            <a href="#">Умови користування</a>
+            <a href="#">Контакти</a>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

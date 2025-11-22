@@ -1,0 +1,29 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Увійти — BidZone</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="{% static 'js/animations.js' %}" defer></script>
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <h2>Увійти</h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="form-group">
+                {{ form.username }}
+                {{ form.username.errors }}
+            </div>
+            <div class="form-group">
+                {{ form.password }}
+                {{ form.password.errors }}
+            </div>
+            <button type="submit" class="btn-primary">Увійти</button>
+        </form>
+        <p class="small">Немає акаунта? <a href="{% url 'register' %}">Зареєструватися</a></p>
+    </div>
+</body>
+</html>

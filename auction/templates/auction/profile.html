@@ -1,0 +1,180 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Мій профіль — BidZone</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/profile.css' %}">
+</head>
+<body>
+<header class="navbar">
+    <div class="container nav-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <nav class="nav-links">
+            <a href="/">Головна</a>
+            <a href="{% url 'lots' %}">Лоти</a>
+            <a href="{% url 'analytics' %}">Статистика</a>
+            <a href="{% url 'profile' %}">Профіль</a>
+            <a href="{% url 'logout' %}" class="btn-nav">Вихід</a>
+        </nav>
+    </div>
+</header>
+
+<section class="profile-section">
+    <div class="container profile-container">
+        <div class="profile-card">
+            <div class="avatar-wrapper">
+                <img src="https://api.dicebear.com/9.x/identicon/svg?seed={{ user.username }}" alt="Аватар">
+            </div>
+            <div class="profile-info">
+                <h2>{{ user.username }}</h2>
+                <p class="email">📧 {{ user.email }}</p>
+                <p class="join">🕓 Зареєстрований: {{ user.date_joined|date:"d.m.Y" }}</p>
+                <div class="profile-buttons">
+                    <button class="btn-primary">Редагувати профіль</button>
+                    <a href="/" class="btn-outline">На головну</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="user-stats">
+            <div class="stat open-my-lots-modal" style="cursor:pointer;">
+                <h3>{{ my_lots|length }}</h3>
+                <p>Активні лоти</p>
+            </div>
+
+            <div class="stat">
+                <h3>{{ won_lots|length }}</h3>
+                <p>Виграні торги</p>
+            </div>
+
+            <div class="stat">
+                <h3>5⭐</h3>
+                <p>Рейтинг</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div id="my-lots-modal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="my-lots-modal-title">
+    <div class="modal-window" role="document">
+        <button class="modal-close" aria-label="Close modal">✕</button>
+
+        <header class="modal-header">
+            <h2 id="my-lots-modal-title">📦 Мої активні лоти</h2>
+        </header>
+
+        <div class="modal-content-list">
+            {% if my_lots %}
+                {% for lot in my_lots %}
+                <div class="won-item">
+                    <img src="{{ lot.image.url }}" alt="{{ lot.title }}" class="won-item-img">
+
+                    <div class="won-item-info">
+                        <h4 class="won-item-title">{{ lot.title }}</h4>
+                        <div class="won-item-meta">
+                            <span class="won-item-price">₴{{ lot.current_price }}</span>
+                            <span class="won-item-time">{{ lot.end_time|date:"d.m.Y H:i" }}</span>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{% url 'delete_lot' lot.id %}" class="delete-lot-form">
+                        {% csrf_token %}
+                        <button type="submit" class="won-item-btn delete-btn" data-title="{{ lot.title }}">
+                            🗑️
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">У вас ще немає активних лотів</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+const openBtn = document.querySelector(".open-my-lots-modal");
+const modal = document.getElementById("my-lots-modal");
+const closeBtn = modal.querySelector(".modal-close");
+
+if (openBtn) {
+    openBtn.addEventListener("click", () => {
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+    });
+}
+
+if (closeBtn) {
+    closeBtn.addEventListener("click", () => {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+    });
+}
+
+modal.addEventListener("click", (e) => {
+    if (e.target === modal) {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+    }
+});
+
+document.querySelectorAll(".delete-lot-form").forEach(form => {
+    form.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const deleteBtn = this.querySelector(".delete-btn");
+        const title = deleteBtn ? deleteBtn.dataset.title : "";
+
+        if (!confirm(`Ви впевнені, що хочете видалити лот "${title}"?`)) {
+            return;
+        }
+
+        const url = this.action;
+        const csrfInput = this.querySelector("[name=csrfmiddlewaretoken]");
+        if (!csrfInput) {
+            console.error("CSRF token not found!");
+            return;
+        }
+
+        const csrf = csrfInput.value;
+
+        const lotElement = this.closest(".won-item");
+        if (!lotElement) {
+            console.error("Cannot find .won-item for deletion!");
+            return;
+        }
+
+        try {
+            const response = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrf,
+                    "X-Requested-With": "XMLHttpRequest",
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                lotElement.style.transition = "opacity 0.3s";
+                lotElement.style.opacity = "0";
+                setTimeout(() => lotElement.remove(), 300);
+            } else {
+                alert("Помилка при видаленні.");
+            }
+
+        } catch (err) {
+            console.error("AJAX error:", err);
+        }
+    });
+});
+
+});
+</script>
+
+</body>
+</html>

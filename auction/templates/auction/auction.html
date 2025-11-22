@@ -1,0 +1,225 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BidZone — Платформа Онлайн Аукціонів</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/auction.css' %}">
+    <script defer src="{% static 'js/animations.js' %}"></script>
+    <script defer src="{% static 'js/auction.js' %}"></script>
+</head>
+<body>
+<header class="navbar">
+    <div class="container nav-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <nav class="nav-links">
+            <a href="/" class="active">Аукціони</a>
+            <a href="{% url 'analytics' %}">Статистика</a>
+            <a href="#" class="open-won-modal">Виграні</a>
+            <a href="{% url 'profile' %}">Профіль</a>
+            <a href="{% url 'create_lot' %}" class="btn-nav">+ Додати лот</a>
+        </nav>
+    </div>
+</header>
+
+<div class="auction-layout">
+    <aside class="auction-sidebar">
+        <div class="filter-section">
+            <h3>Категорії</h3>
+            <form method="get" id="filter-form">
+                <div class="category-list">
+    
+                    <label class="category-item">
+                        <input type="checkbox" name="category" value=""
+                               {% if not selected %}checked{% endif %}>
+                        <span>Всі категорії</span>
+                        <span class="count">{{ total_count }}</span>
+                    </label>
+    
+                    {% for cat in categories %}
+                    <label class="category-item">
+                        <input type="checkbox" name="category"
+                               value="{{ cat.code }}"
+                               {% if cat.code in selected %}checked{% endif %}>
+                        <span>{{ cat.name }}</span>
+                        <span class="count">{{ cat.count }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </form>
+        </div>
+    
+
+        <div class="filter-section">
+            <h3>Ціновий діапазон</h3>
+            <div class="price-inputs">
+                <input type="number" name="price_min" placeholder="Від" value="{{ request.GET.price_min|default:0 }}" form="filter-form">
+                <span>—</span>
+                <input type="number" name="price_max" placeholder="До" value="{{ request.GET.price_max|default:50000 }}" form="filter-form">
+            </div>
+        
+            <div class="price-slider">
+                <input type="range" min="0" max="50000" value="{{ request.GET.price_max|default:50000 }}">
+            </div>
+        </div>
+
+        <button type="submit" form="filter-form" class="btn-primary" style="width: 100%; margin-top: 1rem;">Застосувати</button>
+    </aside>
+
+    <main class="auction-main">
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-number">{{ total_count }}</span>
+                <span class="stat-label">Активні лоти</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">1,247</span>
+                <span class="stat-label">Учасників</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">₴{{ total_price|floatformat:0 }}</span>
+                <span class="stat-label">Загальна вартість</span>
+            </div>
+        </div>
+
+    <section class="live-section">
+        <div class="section-header">
+            <h2>🔴 Гарячі торги</h2>
+            <div class="view-toggle">
+                <button class="toggle-btn active" data-view="grid">⊞</button>
+                <button class="toggle-btn" data-view="list">☰</button>
+            </div>
+        </div>
+
+        <div class="auction-grid" id="auctionGrid">
+            {% for lot in lots %}
+            <div class="auction-card {% if lot.is_hot %}hot{% endif %}">
+                
+                {% if lot.is_hot %}
+                <div class="auction-badge">🔥 HOT</div>
+                {% endif %}
+
+                <div class="auction-image">
+                    <a href="{% url 'lot_detail' lot.id %}">
+                        <img src="{{ lot.image.url }}" alt="{{ lot.title }}">
+                    </a>
+                    <div class="quick-view">Швидкий перегляд</div>
+                </div>
+
+                <div class="auction-content">
+                    <h3>{{ lot.title }}</h3>
+                    <p class="auction-desc">{{ lot.description|truncatechars:80 }}</p>
+
+                    <div class="auction-info">
+                        <div class="current-bid">
+                            <span class="label">Поточна ціна</span>
+                            <span class="amount">₴{{ lot.current_price }}</span>
+                        </div>
+                        {% if lot.bids_count %}
+                        <div class="bid-count">
+                            <span>{{ lot.bids_count }} ставок</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="countdown" data-end="{{ lot.end_time|date:'c' }}">
+                        <div class="timer-item">
+                            <span class="time" data-hours>00</span>
+                            <span class="unit">год</span>
+                        </div>
+                        <div class="timer-item">
+                            <span class="time" data-minutes>00</span>
+                            <span class="unit">хв</span>
+                        </div>
+                        <div class="timer-item">
+                            <span class="time" data-seconds>00</span>
+                            <span class="unit">сек</span>
+                        </div>
+                    </div>
+
+                    <div class="auction-actions">
+                        <a href="{% url 'lot_detail' lot.id %}" class="btn-bid-now">Зробити ставку</a>
+                        <button class="btn-favorite">♡</button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p>Поки що немає активних лотів 😔</p>
+            {% endfor %}
+        </div>
+    </section>
+
+        <section class="winners-section">
+            <h2>🏆 Недавні переможці</h2>
+        
+            {% if recently_won_lots %}
+            <div class="winners-list">
+                {% for lot in recently_won_lots %}
+                <div class="winner-row">
+                    <img src="{{ lot.image.url }}" alt="{{ lot.title }}" class="winner-row-img">
+        
+                    <div class="winner-row-info">
+                        <h4 class="winner-row-title">{{ lot.title }}</h4>
+                        <p class="winner-row-user">Переможець: <span>{{ lot.winner.username }}</span></p>
+                    </div>
+        
+                    <div class="winner-row-price">{{ lot.current_price }}₴</div>
+        
+                    <div class="winner-row-time">
+                        {{ lot.end_time|date:"d.m.Y H:i" }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+                <p class="text-muted">Немає нещодавніх переможців</p>
+            {% endif %}
+        </section>
+    </main>
+</div>
+
+<footer class="footer">
+    <div class="container footer-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <div class="footer-links">
+            <a href="#">Політика конфіденційності</a>
+            <a href="#">Умови користування</a>
+            <a href="#">Контакти</a>
+        </div>
+    </div>
+</footer>
+
+<div id="won-modal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="won-modal-title">
+    <div class="modal-window" role="document">
+      <button class="modal-close" aria-label="Close modal">✕</button>
+  
+      <header class="modal-header">
+        <h2 id="won-modal-title">🏆 Виграні ставки</h2>
+      </header>
+  
+      <div class="modal-content-list">
+        {% if won_lots %}
+          {% for lot in won_lots %}
+          <div class="won-item">
+            <img src="{{ lot.image.url }}" alt="{{ lot.title }}" class="won-item-img">
+            <div class="won-item-info">
+              <h4 class="won-item-title">{{ lot.title }}</h4>
+              <div class="won-item-meta">
+                <span class="won-item-price">₴{{ lot.current_price }}</span>
+                <span class="won-item-time">{{ lot.end_time|date:"d.m.Y H:i" }}</span>
+              </div>
+            </div>
+            <a href="{% url 'lot_detail' lot.id %}" class="won-item-btn">Переглянути</a>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">У вас ще немає виграних ставок</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

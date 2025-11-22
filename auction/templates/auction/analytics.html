@@ -1,0 +1,168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Аналітика ставок</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{% static 'css/analytics.css' %}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="container nav-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <nav class="nav-links">
+            <a href="/">Головна</a>
+            <a href="{% url 'lots' %}">Лоти</a>
+            <a href="/">Про нас</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}">Профіль</a>
+            {% else %}
+                <a href="{% url 'login' %}">Увійти</a>
+                <a href="{% url 'register' %}" class="btn-nav">Реєстрація</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<div class="container analytics-page">
+    <h1 class="page-title">Аналітика ставок</h1>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-number">{{ total_bid_amount }} ₴</span>
+            <span class="stat-label">Загальна сума ставок</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ won_count }}</span>
+            <span class="stat-label">Виграні ставки</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ lost_count }}</span>
+            <span class="stat-label">Програні ставки</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ winrate }}%</span>
+            <span class="stat-label">Win-rate</span>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2 class="section-title">Графік трат за останні 7 днів</h2>
+        <div class="chart-wrapper">
+            <canvas id="spendingChart"></canvas>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2 class="section-title">Win / Loss</h2>
+        <div class="chart-wrapper">
+            <canvas id="winLossChart"></canvas>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2 class="section-title">Всі ставки</h2>
+
+        <div class="bids-list">
+            {% for bid in bids %}
+                <div class="bid-item">
+                    <div class="bid-title">{{ bid.lot.title }}</div>
+                    <div class="bid-meta">
+                        <span class="bid-amount">{{ bid.amount }} ₴</span>
+                        <span class="bid-time">{{ bid.timestamp|date:"d.m.Y H:i" }}</span>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="no-bids">У вас поки немає ставок.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const analyticsData = {
+        labels: {{ chart_labels|safe }},
+        values: {{ chart_values|safe }},
+        won: {{ won_count }},
+        lost: {{ lost_count }}
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const { labels, values, won, lost } = analyticsData;
+
+        new Chart(document.getElementById("spendingChart"), {
+            type: "line",
+            data: {
+                labels,
+                datasets: [{
+                    label: "Суми за день (₴)",
+                    data: values,
+                    borderColor: "#d4af37",
+                    backgroundColor: "rgba(212,175,55,0.15)",
+                    borderWidth: 3,
+                    tension: 0.35,
+                    pointRadius: 5,
+                    pointBackgroundColor: "#d4af37",
+                    pointBorderColor: "#5e4a1f"
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { labels: { color: "#5e4a1f", font: { size: 14 }} }
+                },
+                scales: {
+                    x: { ticks: { color: "#5e4a1f" } },
+                    y: { ticks: { color: "#5e4a1f" } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById("winLossChart"), {
+            type: "pie",
+            data: {
+                labels: ["Виграні", "Програні"],
+                datasets: [{
+                    data: [won, lost],
+                    backgroundColor: [
+                        "rgba(69, 179, 90,0.85)",
+                        "rgba(222, 68, 55,0.85)"
+                    ],
+                    borderColor: "#fff",
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#5e4a1f",
+                            font: { size: 14 }
+                        }
+                    }
+                }
+            }
+        });
+
+    });
+</script>
+
+<footer class="footer">
+    <div class="container footer-inner">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <div class="footer-links">
+            <a href="#">Політика конфіденційності</a>
+            <a href="#">Умови користування</a>
+            <a href="#">Контакти</a>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

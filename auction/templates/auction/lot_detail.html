@@ -1,0 +1,92 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ lot.title }} — BidZone</title>
+    <link rel="stylesheet" href="{% static 'css/lot.css' %}">
+    <script>
+        window.CURRENT_USER = "{{ request.user.username|default_if_none:'' }}";
+        window.LOT_OWNER = "{{ lot.owner.username|default_if_none:'' }}";
+    </script>
+    <script defer src="{% static 'js/lot_realtime.js' %}"></script>
+</head>
+<body data-username="{{ request.user.username|default:'Анонім' }}">
+
+    <header class="header">
+        <div class="logo"><a href="/">BidZone</a></div>
+        <nav class="nav-links">
+            <a href="/lots/" class="active">Лоти</a>
+            <a href="/profile/">Профіль</a>
+        </nav>
+    </header>
+
+    <main class="lot-page">
+
+        <div class="lot-image">
+            <img src="{{ lot.image.url }}" alt="{{ lot.title }}">
+        </div>
+
+        <div class="lot-info">
+            <h1>{{ lot.title }}</h1>
+            <p class="lot-description">{{ lot.description }}</p>
+
+            <div class="lot-prices">
+                <p><strong>Початкова ціна:</strong> ₴{{ lot.starting_price }}</p>
+                <p><strong>Теперішня ставка:</strong> <span id="currentPrice" class="highlight">₴{{ lot.current_price }}</span></p>
+                <p><strong>Завершення:</strong> <span id="endTime">{{ lot.end_time|date:"d.m.Y H:i:s" }}</span></p>
+            </div>
+
+            <div class="lot-timer" id="countdown" data-end="{{ lot.end_time|date:'c' }}">
+                <div class="timer-item">
+                    <span class="time" data-days>00</span>
+                    <span class="unit">дн</span>
+                </div>
+                <div class="timer-item">
+                    <span class="time" data-hours>00</span>
+                    <span class="unit">год</span>
+                </div>
+                <div class="timer-item">
+                    <span class="time" data-minutes>00</span>
+                    <span class="unit">хв</span>
+                </div>
+                <div class="timer-item">
+                    <span class="time" data-seconds>00</span>
+                    <span class="unit">сек</span>
+                </div>
+            </div>
+
+            <div>
+                {% if is_ended %}
+                    <button class="btn-disabled">Аукціон завершено</button>
+                {% else %}
+                    <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                        <input id="bidInput" type="number" placeholder="₴ Ваша ставка"
+                               min="{{ lot.current_price }}"
+                               style="flex: 1; padding: 0.75rem; border-radius: 8px; border: 1px solid #e6dbc3;">
+                        <button id="placeBidBtn" class="btn-bid">Зробити ставку</button>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div id="messages" style="margin-top: 1rem;"></div>
+
+            <div class="bid-history">
+                <h3>Останні ставки</h3>
+                <ul id="bidsList" style="list-style:none; padding-left:0; margin:0;">
+                    {% for bid in bids %}
+                        <li class="bid-item">
+                            <span><strong>{{ bid.user.username }}</strong></span>
+                            <span class="amount">₴{{ bid.amount }}</span>
+                            <small style="color:#999;">{{ bid.timestamp|date:"d.m.Y H:i" }}</small>
+                        </li>
+                    {% empty %}
+                        <li>Поки що немає ставок</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>
